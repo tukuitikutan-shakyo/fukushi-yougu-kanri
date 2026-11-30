@@ -4,14 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#285777">
-<title>福祉用具貸出管理システム</title>
-
-<!-- ホーム画面・ブラウザ用アイコン -->
-<link rel="apple-touch-icon" sizes="180x180"
-      href="./apple-touch-icon.png?v=1">
-<link rel="icon" type="image/png" sizes="192x192"
-      href="./icon-192.png?v=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>福祉用具貸出管理システム</title>
 
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
 
@@ -691,6 +685,26 @@
       margin-top: 22px;
     }
 
+    /* 貸出登録：対象者区分を登録ボタンの横に配置 */
+    .loan-submit-actions {
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-left: auto;
+      min-width: 0;
+    }
+
+    .loan-category-control {
+      width: 220px;
+      max-width: min(220px, 40vw);
+      flex: 0 1 220px;
+    }
+
+    .loan-date-field {
+      margin-bottom: 24px;
+    }
+
     .loan-submit-button {
       min-height: 46px;
       padding: 0 20px;
@@ -1188,6 +1202,40 @@
   .sticky-register-row .loan-submit-button {
     width: 100%;
   }
+
+  /* 貸出登録では対象者区分と登録ボタンを横並びに保つ */
+  .sticky-register-row .loan-submit-actions {
+    flex: 1;
+    justify-content: flex-end;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .sticky-register-row .loan-category-control {
+    width: clamp(112px, 38vw, 180px);
+    max-width: none;
+    flex: 1 1 0;
+  }
+
+  .sticky-register-row .loan-category-control label {
+    margin-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .sticky-register-row .loan-category-control select {
+    height: 42px;
+    padding-left: 9px;
+    padding-right: 30px;
+    font-size: 12px;
+  }
+
+  .sticky-register-row .loan-submit-actions .loan-submit-button {
+    width: auto;
+    min-height: 42px;
+    flex: 0 0 auto;
+    padding: 0 11px;
+    font-size: 13px;
+  }
 }
 
 
@@ -1629,21 +1677,9 @@
     </div>
 
     <div class="panel loan-panel">
-      <div class="loan-form-grid">
-        <div class="field">
-          <label for="loanCategory">対象者区分</label>
-          <div class="select-wrap">
-            <select id="loanCategory" required>
-              <option value="">対象者区分を選択してください</option>
-            </select>
-            <i data-lucide="chevron-down"></i>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="loanDate">貸出日</label>
-          <input id="loanDate" class="loan-input" type="date" required>
-        </div>
+      <div class="loan-date-field field">
+        <label for="loanDate">貸出日</label>
+        <input id="loanDate" class="loan-input" type="date" required>
       </div>
 
       <div class="loan-list-heading">
@@ -1682,10 +1718,21 @@
 
       <div class="loan-submit-row sticky-register-row">
         <span class="loan-help">このシステムはテスト中です。</span>
-        <button type="button" class="loan-submit-button" id="registerLoanButton" disabled>
-          <i data-lucide="clipboard-check"></i>
-          貸出を登録
-        </button>
+        <div class="loan-submit-actions">
+          <div class="field loan-category-control">
+            <label for="loanCategory">対象者区分</label>
+            <div class="select-wrap">
+              <select id="loanCategory" required>
+                <option value="">対象者区分を選択してください</option>
+              </select>
+              <i data-lucide="chevron-down"></i>
+            </div>
+          </div>
+          <button type="button" class="loan-submit-button" id="registerLoanButton" disabled>
+            <i data-lucide="clipboard-check"></i>
+            貸出を登録
+          </button>
+        </div>
       </div>
     </div>
   </section>
@@ -1741,7 +1788,7 @@
       </div>
 
       <div class="loan-submit-row sticky-register-row">
-        <span class="loan-help">※整備が必要にすると、故障中になります</span>
+        <span class="loan-help">整備が必要な物品は、利用可能数に戻さず整備中として登録します。</span>
         <button type="button" class="loan-submit-button" id="registerReturnButton" disabled>
           <i data-lucide="clipboard-check"></i>
           返却を登録
@@ -1807,7 +1854,7 @@
       </div>
 
       <div class="loan-submit-row sticky-register-row">
-        <span class="loan-help">延長する日付をもう一度確認！</span>
+        <span class="loan-help">受付1件に複数の福祉用具をまとめて登録します。</span>
         <button type="button" class="loan-submit-button" id="registerExtensionButton" disabled>
           <i data-lucide="calendar-clock"></i>
           延長を登録
@@ -3259,6 +3306,8 @@ async function registerLoan() {
         }
 
         document.getElementById("loanNote").value = "";
+        // 貸出登録が正常に確認できた後、対象者区分の選択をリセット
+        document.getElementById("loanCategory").value = "";
         renderIndividualAssetData(data);
         loanTimelineCache = null;
         loanTimelineCacheAt = 0;
