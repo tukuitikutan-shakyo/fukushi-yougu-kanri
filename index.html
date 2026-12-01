@@ -1604,9 +1604,10 @@
         <img src="./apple-touch-icon.png?v=2" alt="" aria-hidden="true">
       </div>
       <span>貸し出し君</span>
-      <small style="font-size:10px; color:var(--muted); font-weight:500;">
-  update11191630
-</small>
+            <small id="updateStamp"
+             style="font-size:10px; color:var(--muted); font-weight:500;">
+        update取得中
+      </small>
       <button type="button" class="request-form-button" id="openRequestForm" aria-haspopup="dialog" aria-label="要望フォームを開く" title="要望フォーム">
         <i data-lucide="message-square-plus"></i>
         <span class="request-button-label">要望フォーム</span>
@@ -5929,7 +5930,61 @@ ${sheetsHtml}
     }, 3500);
   }
 
-</script>
+  // GitHubの最新更新日時を取得し、日本時間で表示する
+  async function setUpdateTimestamp() {
+    const stampElement = document.getElementById("updateStamp");
 
-</body>
-</html>
+    if (!stampElement) return;
+
+    try {
+      // GitHubのindex.htmlの最新コミット情報を取得
+      const apiUrl =
+        "https://api.github.com/repos/tukuitikutan-shakyo/fukushi-yougu-kanri/commits?path=index.html&per_page=1";
+
+      const response = await fetch(apiUrl, {
+        headers: {
+          "Accept": "application/vnd.github+json"
+        },
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("GitHub API取得失敗: " + response.status);
+      }
+
+      const commits = await response.json();
+
+      const updatedAt =
+        commits?.[0]?.commit?.committer?.date ||
+        commits?.[0]?.commit?.author?.date;
+
+      if (!updatedAt) {
+        throw new Error("更新日時が取得できません");
+      }
+
+      // 日本時間に変換
+      const dateParts = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).formatToParts(new Date(updatedAt));
+
+      const values = Object.fromEntries(
+        dateParts.map(part => [part.type, part.value])
+      );
+
+      // updateMMDDHHmm の形式で表示
+      stampElement.textContent =
+        `update${values.month}${values.day}${values.hour}${values.minute}`;
+
+    } catch (error) {
+      console.error("更新日時の取得に失敗しました:", error);
+      stampElement.textContent = "update取得不可";
+    }
+  }
+
+  // ページ読み込み時に実行
+  setUpdateTimestamp();
