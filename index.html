@@ -3181,23 +3181,27 @@ function renderLoanAssets(assets) {
 
   body.replaceChildren();
 
+  // 貸出可能数は「利用可能」の個体だけを数える。
   const availableAssets = assets.filter(asset => asset.status === "利用可能");
   count.textContent = "貸出可能 " + availableAssets.length + "点";
   button.disabled = availableAssets.length === 0 || loanSubmitting;
 
+  // 利用可能な個体が0点でも、登録済みの物品グループは表示する。
   if (availableAssets.length === 0) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
     cell.colSpan = 5;
-    cell.textContent = "貸し出せる物品はありません。";
+    cell.textContent = "現在貸し出し可能な物品はありません。";
+    cell.style.textAlign = "center";
+    cell.style.color = "var(--muted)";
+    cell.style.padding = "18px";
     row.appendChild(cell);
     body.appendChild(row);
-    return;
   }
 
-  // 用具名ごとにまとめ、各グループを折りたたんだ状態で表示
+  // 用具名ごとにまとめる。グループは全個体から作り、貸出可能な個体だけを行として表示する。
   const groups = new Map();
-  availableAssets.forEach(asset => {
+  assets.forEach(asset => {
     const name = asset.itemName || "名称未設定";
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name).push(asset);
@@ -3213,6 +3217,7 @@ function renderLoanAssets(assets) {
 
   let groupIndex = 0;
   sortedGroups.forEach(([itemName, groupAssets]) => {
+    const availableGroupAssets = groupAssets.filter(asset => asset.status === "利用可能");
     const groupId = "loan-group-" + groupIndex++;
 
     const groupRow = document.createElement("tr");
@@ -3232,7 +3237,7 @@ function renderLoanAssets(assets) {
     label.textContent = itemName;
     const groupCount = document.createElement("span");
     groupCount.className = "loan-group-count";
-    groupCount.textContent = groupAssets.length + "点";
+    groupCount.textContent = "貸出可能 " + availableGroupAssets.length + "点";
     toggle.append(icon, label, groupCount);
 
     toggle.addEventListener("click", () => {
@@ -3247,7 +3252,8 @@ function renderLoanAssets(assets) {
     groupRow.appendChild(groupCell);
     body.appendChild(groupRow);
 
-    groupAssets.forEach(asset => {
+    // 貸出可能な個体がある場合だけ、選択・返却予定日の入力行を作成する。
+    availableGroupAssets.forEach(asset => {
       const row = document.createElement("tr");
       row.hidden = true;
       row.setAttribute("data-loan-group", groupId);
