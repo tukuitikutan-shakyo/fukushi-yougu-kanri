@@ -1548,6 +1548,8 @@
   }
 
   /* 月別集計だけ、左側の「福祉用具」「拠点／区分」列をコンパクト化 */
+  #monthlyReportResultArea[hidden] { display: none !important; }
+
   #monthlyReportTable.is-monthly .report-split-grid {
     grid-template-columns: 186px minmax(0, 1fr);
   }
@@ -2104,7 +2106,7 @@
         <label for="monthlyReportBranchFilter">表示拠点</label>
         <div class="select-wrap">
           <select id="monthlyReportBranchFilter">
-            <option value="">全拠点</option>
+            <option value="__select__" selected>拠点を選択してください</option>
           </select>
           <i data-lucide="chevron-down"></i>
         </div>
@@ -2116,9 +2118,10 @@
       </button>
     </div>
 
+    <div id="monthlyReportResultArea" hidden>
     <div class="section-heading">
       <h2>月別集計表</h2>
-      <span id="monthlyReportScopeLabel">全拠点・全対象者区分</span>
+      <span id="monthlyReportScopeLabel">拠点未選択・全対象者区分</span>
     </div>
 
     <div class="panel" style="padding:16px;">
@@ -2149,6 +2152,7 @@
 <div style="display:none" aria-hidden="true">
   <table id="monthlyReportPdfTable"><tbody><tr><td>PDF出力用</td></tr></tbody></table>
 </div>
+    </div>
     </div>
   </section>
 
@@ -2477,9 +2481,22 @@ let extensionAssetsLoading = false;
   function initializeFiscalYearSelectors() {
     const currentFiscalYear = getCurrentFiscalYearJST();
 
-    // 既存画面で設定されている2026年度を起点に、当年度までを表示する。
-    // 起点より前の年度にいる場合は、当年度だけを選択肢として表示する。
-    const firstYear = Math.min(FIRST_FISCAL_YEAR, currentFiscalYear);
+    // 日本時間を基準に、前月の年月を求める。
+    const dateParts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Tokyo",
+      year: "numeric",
+      month: "numeric"
+    }).formatToParts(new Date());
+    const currentYear = Number(dateParts.find(part => part.type === "year").value);
+    const currentMonth = Number(dateParts.find(part => part.type === "month").value);
+    const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1;
+    const previousMonthCalendarYear = currentMonth === 1 ? currentYear - 1 : currentYear;
+    const previousMonthFiscalYear = previousMonth >= 4
+      ? previousMonthCalendarYear
+      : previousMonthCalendarYear - 1;
+
+    // 前月の年度が候補から漏れないようにしつつ、年度候補を生成する。
+    const firstYear = Math.min(FIRST_FISCAL_YEAR, currentFiscalYear, previousMonthFiscalYear);
     const selectIds = ["monthlyReportYear", "annualReportYear"];
 
     selectIds.forEach(id => {
@@ -2495,9 +2512,12 @@ let extensionAssetsLoading = false;
         select.appendChild(option);
       }
 
-      // 起動時は必ず当年度を初期選択する。以後の手動変更は妨げない。
-      select.value = String(currentFiscalYear);
+      // 年度集計は当年度、月別集計は前月が属する年度を初期選択する。
+      select.value = String(id === "monthlyReportYear" ? previousMonthFiscalYear : currentFiscalYear);
     });
+
+    const monthlyMonthSelect = document.getElementById("monthlyReportMonth");
+    if (monthlyMonthSelect) monthlyMonthSelect.value = String(previousMonth);
   }
 
 
@@ -2635,16 +2655,30 @@ let extensionAssetsLoading = false;
     const tabPages = Array.from(document.querySelectorAll("[data-tab-page]"));
         // 集計ページのボタン
     document.getElementById("loadMonthlyReport")
-      .addEventListener("click", () => loadReportData("monthly"));
+      .addEventListener("click", () => {
+        if (!updateMonthlyReportResultVisibility()) {
+          showToast("対象月と拠点を選択してください。");
+          return;
+        }
+        loadReportData("monthly");
+      });
 
     document.getElementById("monthlyReportBranchFilter")
       .addEventListener("change", () => {
-        if (monthlyReportData) {
-          renderExcelReportTable("monthlyReportTable", monthlyReportData, "monthly");
-          renderReportTable("monthlyReportPdfTable", monthlyReportData, "monthly");
+        if (!updateMonthlyReportResultVisibility()) {
+          updateReportScopeLabel("monthly");
+          return;
         }
-        updateReportScopeLabel("monthly");
+        renderMonthlyReportIfReady();
       });
+
+    ["monthlyReportYear", "monthlyReportMonth"].forEach(id => {
+      document.getElementById(id).addEventListener("change", () => {
+        if (!updateMonthlyReportResultVisibility()) return;
+        // 対象月または年度が変わった場合は、その条件で集計データを取り直す。
+        loadReportData("monthly");
+      });
+    });
 
     document.getElementById("annualReportBranchFilter")
       .addEventListener("change", () => {
@@ -2668,14 +2702,16 @@ let extensionAssetsLoading = false;
       tab.addEventListener("click", () => {
         const target = tab.dataset.tabTarget;
         if (target === "monthlyReport") {
-          // ページに入った時点では全拠点を表示。選択後は画面側で選択拠点だけに絞る。
+          // 月別集計は、対象月と拠点が選択されるまで集計表を表示しない。
           const monthlyBranchFilter = document.getElementById("monthlyReportBranchFilter");
-          if (monthlyBranchFilter) monthlyBranchFilter.value = "";
+          if (monthlyBranchFilter) monthlyBranchFilter.value = "__select__";
+          updateMonthlyReportResultVisibility();
           updateReportScopeLabel("monthly");
-          if (monthlyReportData) {
-            renderExcelReportTable("monthlyReportTable", monthlyReportData, "monthly");
-            renderReportTable("monthlyReportPdfTable", monthlyReportData, "monthly");
-          } else {
+
+          // 初回は拠点候補を取得するためデータを読み込む。表自体は未選択中は表示しない。
+          const selectedYear = Number(document.getElementById("monthlyReportYear").value);
+          const selectedMonth = Number(document.getElementById("monthlyReportMonth").value);
+          if (!monthlyReportData || Number(monthlyReportData.fiscalYear) !== selectedYear || Number(monthlyReportData.month) !== selectedMonth) {
             loadReportData("monthly");
           }
         }
@@ -4489,9 +4525,47 @@ if (isOverdue) {
   let monthlyReportData = null;
   let annualReportData = null;
 
+  // 月別集計は対象月・拠点の両方が選択されている場合だけ表を表示する。
+  function isMonthlyReportSelectionReady() {
+    const year = document.getElementById("monthlyReportYear")?.value;
+    const month = document.getElementById("monthlyReportMonth")?.value;
+    const branch = document.getElementById("monthlyReportBranchFilter")?.value;
+    return Boolean(year && month && branch && branch !== "__select__");
+  }
+
+  function updateMonthlyReportResultVisibility() {
+    const resultArea = document.getElementById("monthlyReportResultArea");
+    const ready = isMonthlyReportSelectionReady();
+    if (resultArea) resultArea.hidden = !ready;
+    return ready;
+  }
+
+  function renderMonthlyReportIfReady() {
+    if (!updateMonthlyReportResultVisibility()) return;
+
+    const selectedYear = Number(document.getElementById("monthlyReportYear").value);
+    const selectedMonth = Number(document.getElementById("monthlyReportMonth").value);
+    if (!monthlyReportData ||
+        Number(monthlyReportData.fiscalYear) !== selectedYear ||
+        Number(monthlyReportData.month) !== selectedMonth) {
+      loadReportData("monthly");
+      return;
+    }
+
+    updateReportScopeLabel("monthly");
+    renderExcelReportTable("monthlyReportTable", monthlyReportData, "monthly");
+    renderReportTable("monthlyReportPdfTable", monthlyReportData, "monthly");
+  }
+
   // 集計データの取得
   function loadReportData(type) {
     const isMonthly = type === "monthly";
+
+    // 更新中は前の月の集計表を表示しない。取得成功後、選択条件を再確認して表示する。
+    if (isMonthly) {
+      const resultArea = document.getElementById("monthlyReportResultArea");
+      if (resultArea) resultArea.hidden = true;
+    }
 
     const yearElement = document.getElementById(
       isMonthly ? "monthlyReportYear" : "annualReportYear"
@@ -4528,8 +4602,12 @@ if (isOverdue) {
 
         if (isMonthly) {
           monthlyReportData = data;
-          renderExcelReportTable("monthlyReportTable", data, "monthly");
-          renderReportTable("monthlyReportPdfTable", data, "monthly");
+          if (updateMonthlyReportResultVisibility()) {
+            renderExcelReportTable("monthlyReportTable", data, "monthly");
+            renderReportTable("monthlyReportPdfTable", data, "monthly");
+          } else {
+            statusElement.textContent = "対象月と拠点を選択すると集計表が表示されます。";
+          }
         } else {
           annualReportData = data;
           renderExcelReportTable("annualReportTable", data, "annual");
@@ -4589,9 +4667,16 @@ if (isOverdue) {
     if (!select || !label) return;
 
     const selectedOption = select.options[select.selectedIndex];
-    const branchName = select.value && selectedOption
-      ? selectedOption.textContent
-      : "全拠点";
+    let branchName;
+    if (isMonthly && select.value === "__select__") {
+      branchName = "拠点未選択";
+    } else if (isMonthly && select.value === "__all__") {
+      branchName = "全拠点";
+    } else {
+      branchName = select.value && selectedOption
+        ? selectedOption.textContent
+        : "全拠点";
+    }
     label.textContent = branchName + "・全対象者区分";
   }
 
@@ -4600,14 +4685,26 @@ if (isOverdue) {
       const select = document.getElementById(selectId);
       if (!select) return;
 
-      // 更新時は現在の選択を保持し、存在しなくなった場合だけ全拠点へ戻す。
+      // 更新時は現在の選択を保持する。月別集計は未選択と全拠点を区別する。
       const previousValue = select.value;
       select.replaceChildren();
 
-      const allOption = document.createElement("option");
-      allOption.value = "";
-      allOption.textContent = "全拠点";
-      select.appendChild(allOption);
+      if (selectId === "monthlyReportBranchFilter") {
+        const placeholderOption = document.createElement("option");
+        placeholderOption.value = "__select__";
+        placeholderOption.textContent = "拠点を選択してください";
+        select.appendChild(placeholderOption);
+
+        const allOption = document.createElement("option");
+        allOption.value = "__all__";
+        allOption.textContent = "全拠点";
+        select.appendChild(allOption);
+      } else {
+        const allOption = document.createElement("option");
+        allOption.value = "";
+        allOption.textContent = "全拠点";
+        select.appendChild(allOption);
+      }
 
       branches.forEach(branch => {
         const option = document.createElement("option");
@@ -4617,7 +4714,13 @@ if (isOverdue) {
       });
 
       const exists = branches.some(branch => String(branch.id ?? "") === previousValue);
-      select.value = previousValue && exists ? previousValue : "";
+      if (selectId === "monthlyReportBranchFilter") {
+        select.value = previousValue === "__all__" || previousValue === "__select__" || exists
+          ? previousValue
+          : "__select__";
+      } else {
+        select.value = previousValue && exists ? previousValue : "";
+      }
     });
   }
 
@@ -4627,8 +4730,8 @@ if (isOverdue) {
     const allBranches = Array.isArray(data.branches) ? data.branches : [];
     const items = Array.isArray(data.items) ? data.items : [];
     const categories = Array.isArray(data.categories) ? data.categories : [];
-    const selectedBranchId = document.getElementById("monthlyReportBranchFilter")?.value || "";
-    const displayBranches = selectedBranchId
+    const selectedBranchId = document.getElementById("monthlyReportBranchFilter")?.value || "__select__";
+    const displayBranches = selectedBranchId && selectedBranchId !== "__all__" && selectedBranchId !== "__select__"
       ? allBranches.filter(branch => String(branch.id) === String(selectedBranchId))
       : allBranches;
     const selectedBranch = displayBranches[0] || null;
@@ -4945,7 +5048,7 @@ if (isOverdue) {
       ? "monthlyReportBranchFilter"
       : "annualReportBranchFilter";
     const selectedBranchId = document.getElementById(branchFilterId)?.value || "";
-    const branches = selectedBranchId
+    const branches = selectedBranchId && selectedBranchId !== "__all__" && selectedBranchId !== "__select__"
       ? allBranches.filter(branch => String(branch.id) === String(selectedBranchId))
       : allBranches;
     const selectedBranch = branches[0] || null;
@@ -5553,7 +5656,8 @@ if (isOverdue) {
     const branchSelect = document.getElementById(
       isMonthly ? "monthlyReportBranchFilter" : "annualReportBranchFilter"
     );
-    const branchLabel = branchSelect && branchSelect.value
+    const branchLabel = branchSelect && branchSelect.value &&
+      branchSelect.value !== "__all__" && branchSelect.value !== "__select__"
       ? branchSelect.options[branchSelect.selectedIndex].textContent
       : "全拠点";
     const eraYear = Number(year) - 2018;
