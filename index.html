@@ -4,7 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#285777">
+
+  <!-- ホーム画面・ブラウザ用アイコン -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=2">
+
   <title>福祉用具貸出管理システム</title>
 
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
@@ -75,6 +80,16 @@
       background: var(--brand);
       color: white;
       border-radius: 9px;
+      overflow: hidden;
+      flex: 0 0 36px;
+    }
+
+    .brand-mark img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
     }
 
     .header-right {
@@ -570,6 +585,11 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
       margin-bottom: 24px;
+    }
+
+    /* 延長受付は受付日だけを表示するため、日付欄を単独配置 */
+    .extension-section .loan-form-grid {
+      grid-template-columns: minmax(0, 350px);
     }
 
     .loan-input {
@@ -1527,6 +1547,40 @@
     .report-label-table col.report-branch-col { width: 120px; }
   }
 
+  /* 月別集計だけ、左側の「福祉用具」「拠点／区分」列をコンパクト化 */
+  #monthlyReportTable.is-monthly .report-split-grid {
+    grid-template-columns: 186px minmax(0, 1fr);
+  }
+  #monthlyReportTable.is-monthly .report-label-pane {
+    width: 186px;
+    min-width: 186px;
+  }
+  #monthlyReportTable.is-monthly .report-label-table col.report-item-col {
+    width: 108px;
+  }
+  #monthlyReportTable.is-monthly .report-label-table col.report-branch-col {
+    width: 78px;
+  }
+  #monthlyReportTable.is-monthly .report-label-table th {
+    padding: 10px 4px;
+    font-size: 11px;
+    white-space: normal;
+  }
+  #monthlyReportTable.is-monthly .report-label-table td {
+    padding: 8px 5px;
+    font-size: 11px;
+  }
+  #monthlyReportTable.is-monthly .report-label-table td:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #monthlyReportTable.is-monthly .report-label-table td:nth-child(2) {
+    padding-left: 3px;
+    padding-right: 3px;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
 </style>
 </head>
 
@@ -1545,7 +1599,7 @@
   <div class="header-inner">
         <div class="brand">
       <div class="brand-mark">
-        <i data-lucide="clipboard-list"></i>
+        <img src="./apple-touch-icon.png?v=2" alt="" aria-hidden="true">
       </div>
       <span>福祉用具貸出管理</span>
       <small style="font-size:10px; color:var(--muted); font-weight:500;">
@@ -1809,12 +1863,6 @@
         <div class="field">
           <label for="extensionDate">受付日</label>
           <input id="extensionDate" class="loan-input" type="date" required>
-        </div>
-        <div class="field">
-          <label>受付方法</label>
-          <div class="loan-input" style="display:flex;align-items:center;background:#f8fafb;">
-            電話（1回の電話を1件として受付）
-          </div>
         </div>
       </div>
 
@@ -4907,7 +4955,7 @@ if (isOverdue) {
 
     const root = document.createElement("div");
     root.id = tableId;
-    root.className = "report-split-wrap";
+    root.className = "report-split-wrap" + (isMonthly ? " is-monthly" : "");
 
     const caption = document.createElement("div");
     caption.className = "report-split-caption";
