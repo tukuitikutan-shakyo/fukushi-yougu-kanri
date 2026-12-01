@@ -4444,12 +4444,17 @@ function renderLoanTimeline(items) {
     }
     visible.forEach((item,index) => {
       const row=document.createElement("div"); row.className="timeline-row";
-      const name=document.createElement("div"); name.className="timeline-name";
-      const strong=document.createElement("strong"); strong.textContent=item.itemName || "物品";
-      const sub=document.createElement("span");
-      const finishDate = item.status === "返却済" && item.returnDate ? item.returnDate : item.dueDate;
-      sub.textContent=(item.identifier ? item.identifier+" / " : "")+item.loanDate+" ～ "+(finishDate || "返却予定日未設定");
-      name.append(strong,sub);
+const name=document.createElement("div"); name.className="timeline-name";
+
+// 識別ネームを太字、物品名を小さく表示
+const strong=document.createElement("strong");
+strong.textContent=item.identifier || "識別ネームなし";
+
+const sub=document.createElement("span");
+const finishDate = item.status === "返却済" && item.returnDate ? item.returnDate : item.dueDate;
+sub.textContent=(item.itemName || "物品")+" / "+item.loanDate+" ～ "+(finishDate || "返却予定日未設定");
+
+name.append(strong,sub);
       if (item.status === "返却済") {
 
   const badge = document.createElement("span");
