@@ -297,9 +297,44 @@
 
     .summary {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 26px;
+}
+
+.summary-stock-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.summary-stock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 2px;
+}
+
+.summary-stock-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.summary-stock-value {
+  color: var(--brand);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-stock-unit {
+  color: var(--muted);
+  font-size: 10px;
 }
 
 .summary-card.summary-warning {
@@ -1668,10 +1703,28 @@
 
   <section class="summary" id="summary">
     <div class="summary-card">
-      <div class="summary-label">総在庫数</div>
-      <div class="summary-number">
-        <span id="totalCount">－</span>
-        <span class="summary-unit">点</span>
+      <div class="summary-label">貸出可能数</div>
+      <div class="summary-stock-items">
+        <div class="summary-stock-item">
+          <span class="summary-stock-label">車</span>
+          <strong class="summary-stock-value" id="availableWheelchairCount">－</strong>
+          <span class="summary-stock-unit">点</span>
+        </div>
+        <div class="summary-stock-item">
+          <span class="summary-stock-label">介</span>
+          <strong class="summary-stock-value" id="availableCareCarCount">－</strong>
+          <span class="summary-stock-unit">点</span>
+        </div>
+        <div class="summary-stock-item">
+          <span class="summary-stock-label">松</span>
+          <strong class="summary-stock-value" id="availableCrutchCount">－</strong>
+          <span class="summary-stock-unit">点</span>
+        </div>
+        <div class="summary-stock-item">
+          <span class="summary-stock-label">ロ</span>
+          <strong class="summary-stock-value" id="availableLoftlandCount">－</strong>
+          <span class="summary-stock-unit">点</span>
+        </div>
       </div>
     </div>
 
@@ -1679,14 +1732,6 @@
       <div class="summary-label">貸出中</div>
       <div class="summary-number">
         <span id="loanedCount">－</span>
-        <span class="summary-unit">点</span>
-      </div>
-    </div>
-
-        <div class="summary-card">
-      <div class="summary-label">利用可能</div>
-      <div class="summary-number">
-        <span id="availableCount">－</span>
         <span class="summary-unit">点</span>
       </div>
     </div>
@@ -4208,18 +4253,14 @@ function renderInventory(data) {
 
     body.replaceChildren();
 
-    let total = 0;
     let loaned = 0;
-    let available = 0;
 
     document.getElementById("branchLabel")
       .textContent = data.branchName;
 
     data.inventory.forEach(item => {
 
-      total += item.total;
       loaned += item.loaned;
-      available += item.available;
 
       const row = document.createElement("tr");
 
@@ -4255,14 +4296,26 @@ function renderInventory(data) {
 
     });
 
-    document.getElementById("totalCount")
-  .textContent = total;
+    // 物品IDごとに貸出可能数を反映（I001:車いす、I002:介護車、I003:松葉杖、I004:ロフトランドクラッチ）
+    const availableCounts = {
+      I001: 0,
+      I002: 0,
+      I003: 0,
+      I004: 0
+    };
 
-document.getElementById("loanedCount")
-  .textContent = loaned;
+    data.inventory.forEach(item => {
+      if (Object.prototype.hasOwnProperty.call(availableCounts, item.itemId)) {
+        availableCounts[item.itemId] = Number(item.available) || 0;
+      }
+    });
 
-document.getElementById("availableCount")
-  .textContent = available;
+    document.getElementById("availableWheelchairCount").textContent = availableCounts.I001;
+    document.getElementById("availableCareCarCount").textContent = availableCounts.I002;
+    document.getElementById("availableCrutchCount").textContent = availableCounts.I003;
+    document.getElementById("availableLoftlandCount").textContent = availableCounts.I004;
+
+    document.getElementById("loanedCount").textContent = loaned;
 
 
 }
