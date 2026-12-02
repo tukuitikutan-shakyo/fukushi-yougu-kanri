@@ -1326,7 +1326,126 @@
     }
     .inline-cancel-button:hover { background: #fff5f5; }
     .inline-cancel-button:disabled { opacity: .55; cursor: wait; }
-    .timeline-cancel-wrap { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+    .timeline-cancel-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .timeline-action-button {
+      min-height: 30px;
+      padding: 3px 9px;
+      border: 1px solid #c9d8e3;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--brand);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .timeline-action-button.return {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+    .timeline-action-button.extension {
+      border-color: #b8d5d8;
+      background: #f2f8f8;
+      color: #286b75;
+    }
+    .timeline-action-button:hover { filter: brightness(.97); }
+    .timeline-action-button:disabled { opacity: .55; cursor: wait; }
+
+    /* 貸出期間一覧から開く返却・延長モーダル */
+    .timeline-action-modal-overlay { z-index: 300; }
+    .timeline-action-modal {
+      max-width: 520px;
+      max-height: min(88vh, 760px);
+      padding: 24px;
+    }
+    .timeline-action-modal-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .timeline-action-modal-heading h2 {
+      margin: 0 0 5px;
+      font-size: 19px;
+    }
+    .timeline-action-modal-heading p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .timeline-action-item {
+      margin-bottom: 18px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #f8fafb;
+    }
+    .timeline-action-item strong {
+      display: block;
+      font-size: 16px;
+    }
+    .timeline-action-item span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .timeline-action-field { margin-bottom: 15px; }
+    .timeline-action-field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .timeline-action-field textarea {
+      min-height: 82px;
+      padding: 9px 12px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .timeline-action-current-date {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafb;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .timeline-action-radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .timeline-action-radio-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .timeline-action-radio-group input { accent-color: var(--brand); }
+    .timeline-action-message {
+      margin: 10px 0 0;
+      color: var(--danger);
+      font-size: 12px;
+    }
+    .timeline-action-modal .modal-actions { margin-top: 20px; }
+    @media (max-width: 500px) {
+      .timeline-action-modal { padding: 18px; }
+      .timeline-action-modal .modal-actions { flex-direction: column-reverse; }
+      .timeline-action-modal .modal-button,
+      .timeline-action-modal .loan-submit-button { width: 100%; }
+    }
     .extension-assets-table { min-width: 900px; }
 
     /* 延長回数バッジ */
@@ -2320,6 +2439,73 @@
   </section>
 </div>
 
+<!-- 貸出期間一覧から行う返却・延長登録モーダル -->
+<div class="modal-overlay timeline-action-modal-overlay" id="timelineActionModal" aria-hidden="true">
+  <section class="modal timeline-action-modal" role="dialog" aria-modal="true" aria-labelledby="timelineActionTitle">
+    <div class="timeline-action-modal-heading">
+      <div>
+        <h2 id="timelineActionTitle">返却登録</h2>
+        <p id="timelineActionDescription">対象物品の返却内容を入力してください。</p>
+      </div>
+      <button type="button" class="request-modal-close" id="closeTimelineActionModal" aria-label="閉じる">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+
+    <div class="timeline-action-item" id="timelineActionItemSummary">
+      <strong>対象物品</strong>
+      <span>貸出情報を確認しています。</span>
+    </div>
+
+    <div id="timelineReturnFields">
+      <div class="timeline-action-field">
+        <label for="timelineReturnDate">返却日</label>
+        <input id="timelineReturnDate" class="loan-input" type="date" required>
+      </div>
+      <div class="timeline-action-field">
+        <label>返却区分</label>
+        <div class="timeline-action-radio-group">
+          <label><input type="radio" name="timelineReturnStatus" value="通常返却" checked> 通常返却</label>
+          <label><input type="radio" name="timelineReturnStatus" value="整備が必要"> 整備が必要</label>
+        </div>
+      </div>
+      <div class="timeline-action-field" id="timelineMaintenanceField" hidden>
+        <label for="timelineMaintenanceContent">整備内容</label>
+        <textarea id="timelineMaintenanceContent" class="loan-input" maxlength="300" placeholder="例：ブレーキの調整"></textarea>
+      </div>
+      <div class="timeline-action-field">
+        <label for="timelineReturnNote">連絡事項（任意）</label>
+        <input id="timelineReturnNote" class="loan-input" type="text" maxlength="500" placeholder="返却時の連絡事項など">
+      </div>
+    </div>
+
+    <div id="timelineExtensionFields" hidden>
+      <div class="timeline-action-field">
+        <label for="timelineExtensionReceptionDate">受付日</label>
+        <input id="timelineExtensionReceptionDate" class="loan-input" type="date" required>
+      </div>
+      <div class="timeline-action-field">
+        <label>現在の返却予定日</label>
+        <div class="timeline-action-current-date" id="timelineExtensionCurrentDueDate">未設定</div>
+      </div>
+      <div class="timeline-action-field">
+        <label for="timelineExtensionNewDueDate">変更後の返却予定日</label>
+        <input id="timelineExtensionNewDueDate" class="loan-input" type="date" required>
+      </div>
+      <div class="timeline-action-field">
+        <label for="timelineExtensionNote">連絡事項（任意）</label>
+        <input id="timelineExtensionNote" class="loan-input" type="text" maxlength="500" placeholder="延長理由・受付時の連絡事項など">
+      </div>
+    </div>
+
+    <p id="timelineActionMessage" class="timeline-action-message" role="alert" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="modal-button" id="cancelTimelineAction">キャンセル</button>
+      <button type="button" class="loan-submit-button" id="submitTimelineAction">返却を登録</button>
+    </div>
+  </section>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -2410,6 +2596,10 @@ let loanSubmitting = false;
 let returnSubmitting = false;
 let extensionSubmitting = false;
 let extensionAssetsLoading = false;
+let timelineActionSubmitting = false;
+let timelineActionOpening = false;
+let timelineActionMode = "";
+let timelineActionItem = null;
 
   const branchSelect =
     document.getElementById("branchSelect");
@@ -2846,6 +3036,19 @@ if (!document.getElementById("timelineStart").value) {
 }
 document.getElementById("timelineStart").addEventListener("change", () => loadLoanTimeline(currentBranchId));
 document.getElementById("refreshTimeline").addEventListener("click", () => loadLoanTimeline(currentBranchId, true));
+
+document.getElementById("closeTimelineActionModal").addEventListener("click", closeTimelineActionModal);
+document.getElementById("cancelTimelineAction").addEventListener("click", closeTimelineActionModal);
+document.getElementById("submitTimelineAction").addEventListener("click", submitTimelineAction);
+document.getElementById("timelineActionModal").addEventListener("click", event => {
+  if (event.target.id === "timelineActionModal") closeTimelineActionModal();
+});
+document.querySelectorAll('input[name="timelineReturnStatus"]').forEach(input => {
+  input.addEventListener("change", updateTimelineMaintenanceVisibility);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeTimelineActionModal();
+});
 
 loadMasterData();
   });
@@ -4536,15 +4739,35 @@ name.append(strong,sub);
         name.appendChild(extensionBadge);
       }
 
-      if (item.status === "貸出中" && item.canCancelLoan) {
+      if (item.status === "貸出中") {
         const actionWrap = document.createElement("div");
         actionWrap.className = "timeline-cancel-wrap";
-        const cancelButton = document.createElement("button");
-        cancelButton.type = "button";
-        cancelButton.className = "inline-cancel-button";
-        cancelButton.textContent = "貸出取消";
-        cancelButton.addEventListener("click", () => cancelLoan(item, cancelButton));
-        actionWrap.appendChild(cancelButton);
+
+        const returnButton = document.createElement("button");
+        returnButton.type = "button";
+        returnButton.className = "timeline-action-button return";
+        returnButton.textContent = "返却";
+        returnButton.setAttribute("aria-label", (item.identifier || item.itemName || "この物品") + "を返却");
+        returnButton.addEventListener("click", () => openTimelineActionModal("return", item, returnButton));
+        actionWrap.appendChild(returnButton);
+
+        const extensionButton = document.createElement("button");
+        extensionButton.type = "button";
+        extensionButton.className = "timeline-action-button extension";
+        extensionButton.textContent = "延長";
+        extensionButton.setAttribute("aria-label", (item.identifier || item.itemName || "この物品") + "を延長");
+        extensionButton.addEventListener("click", () => openTimelineActionModal("extension", item, extensionButton));
+        actionWrap.appendChild(extensionButton);
+
+        if (item.canCancelLoan) {
+          const cancelButton = document.createElement("button");
+          cancelButton.type = "button";
+          cancelButton.className = "inline-cancel-button";
+          cancelButton.textContent = "貸出取消";
+          cancelButton.addEventListener("click", () => cancelLoan(item, cancelButton));
+          actionWrap.appendChild(cancelButton);
+        }
+
         name.appendChild(actionWrap);
       }
 
@@ -4583,6 +4806,302 @@ if (isOverdue) {
     });
     body.replaceChildren(grid);
   }
+
+  // 貸出期間一覧から返却・延長モーダルを開く前に、対象物品の最新状態を確認する
+  function openTimelineActionModal(mode, item, triggerButton) {
+    if (timelineActionOpening || timelineActionSubmitting) return;
+    if (!currentBranchId || !item || !item.loanItemId) {
+      showToast("対象物品の情報を確認できません。");
+      return;
+    }
+
+    timelineActionOpening = true;
+    const originalText = triggerButton ? triggerButton.textContent : "";
+    if (triggerButton) {
+      triggerButton.disabled = true;
+      triggerButton.textContent = "確認中...";
+    }
+
+    const restoreTrigger = () => {
+      timelineActionOpening = false;
+      if (triggerButton) {
+        triggerButton.disabled = false;
+        triggerButton.textContent = originalText;
+      }
+    };
+
+    callApi(
+      { action: "loanedItems", branchId: currentBranchId },
+      data => {
+        restoreTrigger();
+        if (!data || data.success !== true || !Array.isArray(data.items)) {
+          showError("対象物品の最新状態を確認できませんでした。");
+          return;
+        }
+
+        const latestItem = data.items.find(row =>
+          String(row.loanItemId) === String(item.loanItemId) && row.status === "貸出中"
+        );
+        loanTimelineCache = { branchId: currentBranchId, items: data.items };
+        loanTimelineCacheAt = Date.now();
+        renderLoanTimeline(data.items);
+
+        if (!latestItem) {
+          showToast("この物品は貸出中ではありません。一覧を更新しました。");
+          return;
+        }
+
+        timelineActionItem = latestItem;
+        timelineActionMode = mode;
+        prepareTimelineActionModal(mode, latestItem);
+      },
+      message => {
+        restoreTrigger();
+        showError("対象物品の最新状態を確認できませんでした。" + message);
+      }
+    );
+  }
+
+  function prepareTimelineActionModal(mode, item) {
+    const modal = document.getElementById("timelineActionModal");
+    const isReturn = mode === "return";
+    const today = localDateString(new Date());
+    const title = document.getElementById("timelineActionTitle");
+    const description = document.getElementById("timelineActionDescription");
+    const summary = document.getElementById("timelineActionItemSummary");
+    const returnFields = document.getElementById("timelineReturnFields");
+    const extensionFields = document.getElementById("timelineExtensionFields");
+    const submitButton = document.getElementById("submitTimelineAction");
+    const message = document.getElementById("timelineActionMessage");
+
+    title.textContent = isReturn ? "返却登録" : "延長登録";
+    description.textContent = isReturn
+      ? "この物品の返却内容を入力してください。"
+      : "この物品の変更後の返却予定日を入力してください。";
+    summary.replaceChildren();
+    const identifier = document.createElement("strong");
+    identifier.textContent = item.identifier || "識別ネームなし";
+    const details = document.createElement("span");
+    details.textContent = (item.itemName || "物品") +
+      " ／ 貸出日 " + (item.loanDate || "未設定") +
+      " ／ 現在の返却予定日 " + (item.dueDate || "未設定");
+    summary.append(identifier, details);
+
+    returnFields.hidden = !isReturn;
+    extensionFields.hidden = isReturn;
+    document.getElementById("timelineReturnDate").value = today;
+    document.querySelector('input[name="timelineReturnStatus"][value="通常返却"]').checked = true;
+    document.getElementById("timelineMaintenanceContent").value = "";
+    document.getElementById("timelineMaintenanceField").hidden = true;
+    document.getElementById("timelineReturnNote").value = "";
+
+    document.getElementById("timelineExtensionReceptionDate").value = today;
+    document.getElementById("timelineExtensionCurrentDueDate").textContent = item.dueDate || "未設定";
+    const newDueDate = document.getElementById("timelineExtensionNewDueDate");
+    newDueDate.value = "";
+    newDueDate.min = getNextDate(item.dueDate);
+    document.getElementById("timelineExtensionNote").value = "";
+
+    message.textContent = "";
+    message.hidden = true;
+    submitButton.textContent = isReturn ? "返却を登録" : "延長を登録";
+    submitButton.disabled = false;
+    document.getElementById("cancelTimelineAction").disabled = false;
+    document.getElementById("closeTimelineActionModal").disabled = false;
+
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    if (window.lucide) lucide.createIcons();
+    setTimeout(() => {
+      (isReturn
+        ? document.getElementById("timelineReturnDate")
+        : document.getElementById("timelineExtensionReceptionDate")).focus();
+    }, 0);
+  }
+
+  function updateTimelineMaintenanceVisibility() {
+    const selected = document.querySelector('input[name="timelineReturnStatus"]:checked');
+    const needsRepair = selected && selected.value === "整備が必要";
+    document.getElementById("timelineMaintenanceField").hidden = !needsRepair;
+  }
+
+  function closeTimelineActionModal(force = false) {
+    if (timelineActionSubmitting && !force) return;
+    const modal = document.getElementById("timelineActionModal");
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    timelineActionItem = null;
+    timelineActionMode = "";
+  }
+
+  function setTimelineActionSubmitting(submitting, buttonText) {
+    timelineActionSubmitting = submitting;
+    document.getElementById("submitTimelineAction").disabled = submitting;
+    document.getElementById("cancelTimelineAction").disabled = submitting;
+    document.getElementById("closeTimelineActionModal").disabled = submitting;
+    if (buttonText) document.getElementById("submitTimelineAction").textContent = buttonText;
+  }
+
+  function showTimelineActionError(message) {
+    const element = document.getElementById("timelineActionMessage");
+    element.textContent = message;
+    element.hidden = false;
+  }
+
+  function submitTimelineAction() {
+    if (timelineActionSubmitting || !timelineActionItem || !timelineActionMode) return;
+    if (timelineActionMode === "return") {
+      submitTimelineReturn();
+    } else {
+      submitTimelineExtension();
+    }
+  }
+
+  async function submitTimelineReturn() {
+    const item = timelineActionItem;
+    const returnDate = document.getElementById("timelineReturnDate").value;
+    const selectedStatus = document.querySelector('input[name="timelineReturnStatus"]:checked');
+    const returnStatus = selectedStatus ? selectedStatus.value : "通常返却";
+    const maintenanceContent = document.getElementById("timelineMaintenanceContent").value.trim();
+    const note = document.getElementById("timelineReturnNote").value.trim();
+
+    if (!returnDate) {
+      showTimelineActionError("返却日を入力してください。");
+      document.getElementById("timelineReturnDate").focus();
+      return;
+    }
+    setTimelineActionSubmitting(true, "返却登録中...");
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({
+          action: "registerReturn",
+          branchId: currentBranchId,
+          returnDate: returnDate,
+          staffId: "",
+          note: note,
+          items: [{
+            loanItemId: item.loanItemId,
+            returnStatus: returnStatus,
+            maintenanceContent: maintenanceContent
+          }]
+        })
+      });
+
+      setTimelineActionSubmitting(true, "返却結果を確認中...");
+      callApi(
+        { action: "individuals", branchId: currentBranchId },
+        data => {
+          const asset = data && Array.isArray(data.assets)
+            ? data.assets.find(row => String(row.id) === String(item.individualId))
+            : null;
+          const expectedStatus = returnStatus === "整備が必要" ? "整備中" : "利用可能";
+          if (!asset || asset.status !== expectedStatus || asset.currentLoanItemId) {
+            setTimelineActionSubmitting(false, "返却を登録");
+            showTimelineActionError("返却を確認できませんでした。物品の状態を確認して、必要に応じて一覧を更新してください。");
+            return;
+          }
+
+          renderIndividualAssetData(data);
+          closeTimelineActionModal(true);
+          loanTimelineCache = null;
+          loanTimelineCacheAt = 0;
+          loadLoanTimeline(currentBranchId, true);
+          loadInventory(currentBranchId, { skipIndividualAssets: true });
+          setTimelineActionSubmitting(false, "返却を登録");
+          showToast("返却を登録しました。");
+        },
+        message => {
+          setTimelineActionSubmitting(false, "返却を登録");
+          showTimelineActionError("返却結果を確認できませんでした。" + message);
+        }
+      );
+    } catch (error) {
+      setTimelineActionSubmitting(false, "返却を登録");
+      showTimelineActionError("返却を送信できませんでした。通信を確認してください。");
+    }
+  }
+
+  async function submitTimelineExtension() {
+    const item = timelineActionItem;
+    const receptionDate = document.getElementById("timelineExtensionReceptionDate").value;
+    const newDueDate = document.getElementById("timelineExtensionNewDueDate").value;
+    const note = document.getElementById("timelineExtensionNote").value.trim();
+
+    if (!receptionDate) {
+      showTimelineActionError("受付日を入力してください。");
+      document.getElementById("timelineExtensionReceptionDate").focus();
+      return;
+    }
+    if (!newDueDate) {
+      showTimelineActionError("変更後の返却予定日を入力してください。");
+      document.getElementById("timelineExtensionNewDueDate").focus();
+      return;
+    }
+    if (!item.dueDate || newDueDate <= item.dueDate) {
+      showTimelineActionError("変更後の日付は、現在の返却予定日より後にしてください。");
+      document.getElementById("timelineExtensionNewDueDate").focus();
+      return;
+    }
+    if (newDueDate < receptionDate) {
+      showTimelineActionError("変更後の日付は受付日以降にしてください。");
+      document.getElementById("timelineExtensionNewDueDate").focus();
+      return;
+    }
+
+    setTimelineActionSubmitting(true, "延長登録中...");
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({
+          action: "registerExtension",
+          receptionDate: receptionDate,
+          receptionMethod: "電話",
+          staffId: "",
+          note: note,
+          items: [{
+            loanItemId: item.loanItemId,
+            newDueDate: newDueDate
+          }]
+        })
+      });
+
+      setTimelineActionSubmitting(true, "延長結果を確認中...");
+      callApi(
+        { action: "loanedItems", branchId: currentBranchId },
+        data => {
+          const updatedItem = data && Array.isArray(data.items)
+            ? data.items.find(row => String(row.loanItemId) === String(item.loanItemId) && row.status === "貸出中")
+            : null;
+          if (!updatedItem || updatedItem.dueDate !== newDueDate) {
+            setTimelineActionSubmitting(false, "延長を登録");
+            showTimelineActionError("延長後の返却予定日を確認できませんでした。最新の状態を確認してください。");
+            return;
+          }
+
+          loanTimelineCache = { branchId: currentBranchId, items: data.items };
+          loanTimelineCacheAt = Date.now();
+          renderLoanTimeline(data.items);
+          renderExtensionAssets(data.items);
+          closeTimelineActionModal(true);
+          setTimelineActionSubmitting(false, "延長を登録");
+          showToast("延長を受け付けました。");
+        },
+        message => {
+          setTimelineActionSubmitting(false, "延長を登録");
+          showTimelineActionError("延長結果を確認できませんでした。" + message);
+        }
+      );
+    } catch (error) {
+      setTimelineActionSubmitting(false, "延長を登録");
+      showTimelineActionError("延長を送信できませんでした。通信を確認してください。");
+    }
+  }
+
   // =====================================
   // 集計レポート
   // =====================================
