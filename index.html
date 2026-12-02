@@ -5750,24 +5750,47 @@ if (isOverdue) {
       i += span;
     }
 
-    const totalGroupIndex = groups.findIndex(group => group.name === "全物品合計");
+        const totalGroupIndex = groups.findIndex(group => group.name === "全物品合計");
     const totalGroup = totalGroupIndex >= 0 ? groups.splice(totalGroupIndex, 1)[0] : null;
 
-    // 物品3つを目安にページを分ける。全物品合計は最後のページに置く。
+    // 月別集計で1拠点を選択している場合は、全物品を1ページにまとめる
+    const isSingleBranchMonthly =
+      isMonthly &&
+      branchSelect &&
+      branchSelect.value &&
+      branchSelect.value !== "__all__" &&
+      branchSelect.value !== "__select__";
+
     const pages = [];
-    for (let i = 0; i < groups.length; i += 3) {
-      pages.push(groups.slice(i, i + 3));
-    }
-    if (!pages.length) pages.push([]);
-    if (totalGroup) {
-      const lastPage = pages[pages.length - 1];
-      if (lastPage.length > 0 && lastPage.length < 3) {
-        lastPage.push(totalGroup);
-      } else {
-        pages.push([totalGroup]);
+
+    if (isSingleBranchMonthly) {
+      // 1拠点分は全物品と合計を同じページに配置
+      const singlePageGroups = groups.slice();
+      if (totalGroup) {
+        singlePageGroups.push(totalGroup);
+      }
+      pages.push(singlePageGroups);
+
+    } else {
+      // 全拠点・年度集計は従来どおり3物品ずつページ分割
+      for (let i = 0; i < groups.length; i += 3) {
+        pages.push(groups.slice(i, i + 3));
+      }
+
+      if (!pages.length) pages.push([]);
+
+      if (totalGroup) {
+        const lastPage = pages[pages.length - 1];
+
+        if (lastPage.length > 0 && lastPage.length < 3) {
+          lastPage.push(totalGroup);
+        } else {
+          pages.push([totalGroup]);
+        }
       }
     }
 
+    // 印刷用の表ヘッダーを作成（「区分」列は拠点欄にまとめる）
     // 印刷用の表ヘッダーを作成（「区分」列は拠点欄にまとめる）
     const sourceHead = table.querySelector("thead");
     if (!sourceHead) {
