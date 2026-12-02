@@ -622,7 +622,7 @@
       margin-bottom: 24px;
     }
 
-    /* 延長受付は受付日だけを表示するため、日付欄を単独配置 */
+    /* 延長登録は受付日だけを表示するため、日付欄を単独配置 */
     .extension-section .loan-form-grid {
       grid-template-columns: minmax(0, 350px);
     }
@@ -813,7 +813,7 @@
       }
     }
 
-    /* 延長受付 */
+    /* 延長登録 */
     .extension-section {
       margin: 0 0 28px;
     }
@@ -1681,7 +1681,7 @@
     <div class="drawer-title">メニュー</div>
     <a class="drawer-link" href="#" onclick="switchPageTab('loan'); closeDrawer(); return false;">貸出登録</a>
     <a class="drawer-link" href="#" onclick="switchPageTab('return'); closeDrawer(); return false;">返却登録</a>
-    <a class="drawer-link" href="#" onclick="switchPageTab('extension'); closeDrawer(); return false;">延長受付</a>
+    <a class="drawer-link" href="#" onclick="switchPageTab('extension'); closeDrawer(); return false;">延長登録</a>
     <a class="drawer-link" href="#" onclick="switchPageTab('inventory'); closeDrawer(); return false;">物品在庫一覧</a>
     <a class="drawer-link" href="#summary"
       onclick="closeDrawer()">在庫概要</a>
@@ -1764,7 +1764,7 @@
     data-tab-target="loan">貸出登録</button>
 
   <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab-target="return">返却登録</button>
-  <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab-target="extension">延長受付</button>
+  <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab-target="extension">延長登録</button>
   <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab-target="inventory">物品在庫一覧</button>
   <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab-target="monthlyReport">月別集計</button>
   <button type="button" class="page-tab" role="tab" aria-selected="false" data-tab-target="annualReport">年度集計</button>
@@ -1899,10 +1899,10 @@
     </div>
   </section>
 
-  <!-- 延長受付 -->
+  <!-- 延長登録 -->
   <section id="extensionRegistration" class="extension-section" data-tab-page="extension">
     <div class="section-heading">
-      <h2>延長受付</h2>
+      <h2>延長登録</h2>
       <span id="extensionAssetCount">貸出中の物品を読み込み中</span>
     </div>
 
